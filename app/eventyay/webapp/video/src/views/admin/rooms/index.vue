@@ -141,7 +141,11 @@ export default {
 		},
 		getRoomTargetRoute(room) {
 			if (!room) return { name: 'admin:rooms:index' }
-			return { name: 'admin:rooms:item', params: { roomId: room.id } }
+			const hasVideoSetup = Array.isArray(room.module_config) && room.module_config.length > 0
+			if (!hasVideoSetup) {
+				return { name: 'admin:rooms:item', params: { roomId: room.id } }
+			}
+			return { name: 'room:manage', params: { roomId: room.id } }
 		}
 	}
 }
