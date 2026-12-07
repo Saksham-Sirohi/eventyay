@@ -220,21 +220,6 @@ export default {
 		announcementsList() {
 			return this.$store.getters['announcement/announcements'] || []
 		},
-		homeUrl() {
-			return window.eventyay?.homeUrl || null
-		},
-		ticketUrl() {
-			return window.eventyay?.ticketUrl || null
-		},
-		talkUrl() {
-			return window.eventyay?.talkUrl || null
-		},
-		videoUrl() {
-			return window.eventyay?.videoUrl || '/video/event/'
-		},
-		hasModuleNav() {
-			return Boolean(window.eventyay?.isOrganizerArea || this.homeUrl)
-		},
 		interpretationUrl() {
 			return window.eventyay?.interpretationUrl || '#'
 		},
