@@ -66,6 +66,7 @@ def test_api_export_download_enforces_principal_event_and_asyncid_scope(mock_get
     assert make_view(2, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-a').status_code == status.HTTP_410_GONE
     assert make_view(1, 20).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-a').status_code == status.HTTP_410_GONE
     assert make_view(1, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-other').status_code == status.HTTP_410_GONE
+    assert make_view(1, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='é').status_code == status.HTTP_410_GONE
 
 
 @patch('eventyay.base.views.cachedfiles.get_object_or_404')
