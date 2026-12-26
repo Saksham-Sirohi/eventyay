@@ -112,6 +112,11 @@ class CheckoutView(View):
             cart_error = e
 
         flow = request._checkout_flow = get_checkout_flow(self.request.event)
+        selected_step = next(
+            (s for s in flow if s.identifier == kwargs.get('step', '') and s.is_applicable(request)),
+            None,
+        )
+        is_valid_asyncaction_call = is_asyncaction_call and isinstance(selected_step, AsyncAction)
         previous_step = None
         for step in flow:
             if not step.is_applicable(request):
@@ -126,7 +131,6 @@ class CheckoutView(View):
                 logger.debug('Redirecting to first checkout step.')
                 return self.redirect(step.get_step_url(request))
             is_selected = step.identifier == kwargs.get('step', '')
-            is_valid_asyncaction_call = is_asyncaction_call and isinstance(step, AsyncAction)
             if (
                 not is_valid_asyncaction_call
                 and not is_selected
