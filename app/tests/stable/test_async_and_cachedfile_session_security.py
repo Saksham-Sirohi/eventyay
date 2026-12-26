@@ -11,7 +11,8 @@ from rest_framework import status
 from eventyay.api.views.exporters import EventExportersViewSet
 from eventyay.base.views.cachedfiles import DownloadView
 from eventyay.base.views.tasks import ASYNC_SESSION_KEY, AsyncAction, AsyncMixin
-from eventyay.control.forms import CachedFileInput
+from eventyay.control.forms import CachedFileField, CachedFileInput
+from eventyay.presale.views.cart import CartAdd
 
 
 def test_async_task_poll_rejects_unbound_and_malformed_ids():
@@ -38,8 +39,21 @@ def test_async_task_poll_allows_session_bound_id(mock_res):
     assert act.get_result(req).status_code == 200
 
 
+@patch('eventyay.presale.views.cart.widget_data_cache.get')
+def test_cart_add_allows_matching_widget_take_cart_id(mock_cache_get):
+    tid = '12345678-1234-1234-1234-1234567890ab'
+    mock_cache_get.return_value = 'cart-xyz'
+    view = CartAdd()
+    req_ok = RequestFactory().get(f'/cart/add/?async_id={tid}&ajax=1&take_cart_id=cart-xyz')
+    req_ok.session = {}
+    assert view._is_authorized_task(req_ok, tid) is True
+    req_bad = RequestFactory().get(f'/cart/add/?async_id={tid}&ajax=1&take_cart_id=other')
+    req_bad.session = {}
+    assert view._is_authorized_task(req_bad, tid) is False
+
+
 @patch('eventyay.api.views.exporters.get_object_or_404')
-def test_api_export_download_enforces_principal_and_event_scope(mock_get):
+def test_api_export_download_enforces_principal_event_and_asyncid_scope(mock_get):
     def make_view(uid, eid):
         v = EventExportersViewSet()
         v.request = SimpleNamespace(
@@ -48,9 +62,10 @@ def test_api_export_download_enforces_principal_and_event_scope(mock_get):
         )
         return v
     owner = make_view(1, 10)
-    mock_get.return_value = MagicMock(session_key=owner._get_export_session_key(), file=MagicMock())
-    assert make_view(2, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='a').status_code == status.HTTP_410_GONE
-    assert make_view(1, 20).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='a').status_code == status.HTTP_410_GONE
+    mock_get.return_value = MagicMock(session_key=f'{owner._get_export_session_key()}:task-a', file=MagicMock())
+    assert make_view(2, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-a').status_code == status.HTTP_410_GONE
+    assert make_view(1, 20).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-a').status_code == status.HTTP_410_GONE
+    assert make_view(1, 10).download(cfid='00000000-0000-0000-0000-000000000001', asyncid='task-other').status_code == status.HTTP_410_GONE
 
 
 @patch('eventyay.base.views.cachedfiles.get_object_or_404')
@@ -66,10 +81,13 @@ def test_cachedfile_download_requires_matching_session_key(mock_get):
 
 
 @patch('eventyay.base.models.CachedFile.objects.filter')
-def test_cachedfile_input_requires_and_filters_by_session_key(mock_filter):
+def test_cachedfile_input_and_field_bind_session_key(mock_filter):
     w = CachedFileInput()
     assert w.value_from_datadict({'f-cachedfile': 'u1'}, {}, 'f') is None
     mock_filter.assert_not_called()
-    w.session_key = 'sess-1'
-    w.value_from_datadict({'f-cachedfile': 'u1'}, {}, 'f')
+    field = CachedFileField(ext_whitelist=('.pdf',))
+    field.set_session_key('sess-1')
+    assert field.session_key == 'sess-1'
+    assert field.widget.session_key == 'sess-1'
+    field.widget.value_from_datadict({'f-cachedfile': 'u1'}, {}, 'f')
     mock_filter.assert_called_once_with(id='u1', session_key='sess-1')

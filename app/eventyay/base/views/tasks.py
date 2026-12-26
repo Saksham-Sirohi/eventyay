@@ -112,9 +112,12 @@ class AsyncMixin:
             )
         return data
 
+    def _is_authorized_task(self, request, async_id):
+        return _is_session_task(request, async_id)
+
     def get_result(self, request):
         async_id = request.GET.get('async_id', '')
-        if not RE_ASYNC_ID.match(async_id) or not _is_session_task(request, async_id):
+        if not RE_ASYNC_ID.match(async_id) or not self._is_authorized_task(request, async_id):
             raise PermissionDenied('Invalid or unauthorized async_id')
         res = AsyncResult(async_id)
         if 'ajax' in self.request.GET:

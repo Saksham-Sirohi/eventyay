@@ -280,6 +280,16 @@ class ExtFileField(SizeFileField):
 class CachedFileField(ExtFileField):
     widget = CachedFileInput
 
+    def __init__(self, *args, session_key=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.session_key = session_key
+        if session_key:
+            self.widget.session_key = session_key
+
+    def set_session_key(self, session_key):
+        self.session_key = session_key
+        self.widget.session_key = session_key
+
     def to_python(self, data):
         from ...base.models import CachedFile
 
@@ -300,6 +310,7 @@ class CachedFileField(ExtFileField):
                 web_download=True,
                 filename=data.name,
                 type=data.content_type,
+                session_key=self.session_key,
             )
             cf.file.save(data.name, data.file)
             cf.save()
@@ -320,6 +331,7 @@ class CachedFileField(ExtFileField):
                 date=now(),
                 filename=data.name,
                 type=data.content_type,
+                session_key=self.session_key,
             )
             cf.file.save(data.name, data.file)
             cf.save()
