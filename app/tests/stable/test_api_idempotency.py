@@ -4,7 +4,7 @@ from django.http import JsonResponse
 from eventyay.api.middleware import IdempotencyMiddleware
 
 
-@pytest.mark.parametrize('status', [409, 429, 503])
+@pytest.mark.parametrize('status', [409, 429, 500, 502, 503])
 def test_retryable_responses_do_not_poison_idempotency_key(db, rf, status):
     responses = iter([JsonResponse({}, status=status), JsonResponse({'id': 1}, status=201)])
     middleware = IdempotencyMiddleware(lambda request: next(responses))
