@@ -1324,10 +1324,19 @@ class OrderCreateSerializer(I18nAwareModelSerializer):
                     delete_cps.append(cp)
 
             errs = [{} for p in positions_data]
+            voucher_pks = sorted({pos_data['voucher'].pk for pos_data in positions_data if pos_data.get('voucher')})
+            locked_vouchers = (
+                {
+                    v.pk: v
+                    for v in Voucher.objects.select_for_update().filter(pk__in=voucher_pks).order_by('pk')
+                }
+                if voucher_pks
+                else {}
+            )
 
             for i, pos_data in enumerate(positions_data):
                 if pos_data.get('voucher'):
-                    v = Voucher.objects.select_for_update().get(pk=pos_data['voucher'].pk)
+                    v = locked_vouchers[pos_data['voucher'].pk]
                     pos_data['voucher'] = v
 
                     if pos_data.get('addon_to'):
